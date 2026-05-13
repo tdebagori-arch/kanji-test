@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漢字テスト</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif; background: #f5f5f0; min-height: 100vh; }
+#app { padding: 1rem; max-width: 600px; margin: 0 auto; }
+.header { text-align: center; padding: 1.25rem 0 1rem; }
+.header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+.header p { font-size: 13px; color: #888; margin-top: 4px; }
+.card { background: #fff; border: 1px solid #e8e8e3; border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.section-title { font-size: 13px; color: #888; margin-bottom: 10px; }
+.mode-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.tab { padding: 7px 14px; border-radius: 8px; border: 1px solid #ddd; background: transparent; color: #666; cursor: pointer; font-size: 14px; font-family: inherit; transition: all 0.15s; }
+.tab.active { background: #e8f0fe; color: #1a56db; border-color: #a4c2f7; }
+.count-row { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 1rem; }
+.count-row label { font-size: 14px; color: #666; }
+.count-row input[type=number] { width: 72px; font-size: 16px; text-align: center; padding: 6px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; color: #1a1a1a; outline: none; font-family: inherit; }
+.btn-row { display: flex; gap: 8px; margin-top: 1rem; justify-content: center; flex-wrap: wrap; }
+button { padding: 9px 20px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #1a1a1a; cursor: pointer; font-size: 14px; font-family: inherit; transition: all 0.15s; }
+button:hover { background: #f5f5f0; }
+button.primary { background: #e8f0fe; color: #1a56db; border-color: #a4c2f7; font-weight: 500; }
+button.primary:hover { background: #d3e3fd; }
+button:disabled { opacity: 0.4; cursor: default; }
+button:disabled:hover { background: #fff; }
+.review-box { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; border: 1px solid #eee; margin-bottom: 8px; background: #fafafa; }
+.review-box .left { display: flex; flex-direction: column; gap: 4px; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 99px; display: inline-block; }
+.badge-yomi { background: #fff8e1; color: #b45309; }
+.badge-kaki { background: #e8f5e9; color: #166534; }
+.review-count { font-size: 13px; color: #666; }
+.progress-bar { width: 100%; height: 5px; background: #e8e8e3; border-radius: 3px; margin-bottom: 1rem; overflow: hidden; }
+.progress-fill { height: 100%; background: #1a56db; border-radius: 3px; transition: width 0.3s; }
+.question-label { font-size: 13px; color: #888; margin-bottom: 4px; }
+.question-main { font-size: 52px; text-align: center; padding: 1.25rem 0; font-weight: 400; color: #1a1a1a; line-height: 1.2; }
+.answer-area { width: 100%; font-size: 26px; text-align: center; padding: 0.65rem; border: 1px solid #ddd; border-radius: 10px; background: #f9f9f9; color: #1a1a1a; outline: none; font-family: inherit; }
+.answer-area:focus { border-color: #1a56db; background: #fff; }
+.result-badge { display: inline-block; padding: 4px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 0.75rem; }
+.correct-badge { background: #e8f5e9; color: #166534; }
+.incorrect-badge { background: #fce8e8; color: #b91c1c; }
+.answer-reveal { font-size: 34px; text-align: center; color: #1a1a1a; margin: 0.5rem 0 1rem; font-weight: 400; }
+.stats { display: flex; gap: 10px; justify-content: center; }
+.stat { text-align: center; padding: 0.65rem 1.2rem; background: #f5f5f0; border-radius: 10px; }
+.stat-num { font-size: 24px; font-weight: 600; }
+.stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+.wrong-item { font-size: 13px; padding: 4px 0; color: #555; border-bottom: 1px solid #f0f0f0; }
+.wrong-item:last-child { border-bottom: none; }
+.screen { display: none; }
+.screen.active { display: block; }
+.type-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.reset-btn { font-size: 12px; color: #b91c1c; border-color: #fca5a5; padding: 5px 12px; }
+.added-msg { font-size: 13px; color: #888; margin-top: 0.75rem; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>漢字テスト</h1>
+    <p id="subtitle">モードと問題数を選んでスタート</p>
+  </div>
+
+  <div id="setup-screen" class="screen active">
+    <div class="card">
+      <div class="section-title">テストのモード</div>
+      <div class="mode-tabs">
+        <button class="tab active" onclick="setMode('yomi')">読み（漢字→読み方）</button>
+        <button class="tab" onclick="setMode('kaki')">書き（読み方→漢字）</button>
+        <button class="tab" onclick="setMode('both')">両方まぜる</button>
+      </div>
+      <div class="count-row">
+        <label>問題数</label>
+        <input type="number" id="q-count" value="20" min="1" max="300" />
+        <span style="font-size:13px;color:#aaa;" id="max-label"></span>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="startRandom()">ランダムでスタート</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">間違いノートから復習</div>
+      <div class="review-box">
+        <div class="left">
+          <span class="badge badge-yomi">読み</span>
+          <span class="review-count" id="yomi-miss-count">0語</span>
+        </div>
+        <button id="btn-review-yomi" onclick="startReview('yomi')" disabled>復習する</button>
+      </div>
+      <div class="review-box">
+        <div class="left">
+          <span class="badge badge-kaki">書き</span>
+          <span class="review-count" id="kaki-miss-count">0語</span>
+        </div>
+        <button id="btn-review-kaki" onclick="startReview('kaki')" disabled>復習する</button>
+      </div>
+      <div class="btn-row" style="margin-top:0.5rem;">
+        <button class="reset-btn" onclick="clearMistakes()">間違いノートをリセット</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="test-screen" class="screen">
+    <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+    <div class="card" id="question-card">
+      <div class="type-row">
+        <span class="question-label" id="q-label"></span>
+        <span id="q-type-badge" class="badge"></span>
+      </div>
+      <div class="question-main" id="q-main"></div>
+      <input class="answer-area" id="answer-input" placeholder="ここに入力" onkeydown="if(event.key==='Enter')checkAnswer()" />
+      <div class="btn-row">
+        <button onclick="skipQuestion()">スキップ</button>
+        <button class="primary" onclick="checkAnswer()">答え合わせ</button>
+      </div>
+    </div>
+    <div class="card" id="result-card" style="display:none;">
+      <div id="result-badge-wrap"></div>
+      <div class="question-label">正解</div>
+      <div class="answer-reveal" id="correct-answer"></div>
+      <div class="btn-row">
+        <button class="primary" onclick="nextQuestion()">次へ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="finish-screen" class="screen">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:18px;font-weight:600;margin-bottom:1rem;">テスト終了！</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num" id="score-correct" style="color:#166534">0</div><div class="stat-label">正解</div></div>
+        <div class="stat"><div class="stat-num" id="score-wrong" style="color:#b91c1c">0</div><div class="stat-label">不正解</div></div>
+        <div class="stat"><div class="stat-num" id="score-pct">0%</div><div class="stat-label">正答率</div></div>
+      </div>
+      <div class="added-msg" id="added-msg"></div>
+      <div style="margin-top:0.75rem;" id="wrong-list-wrap"></div>
+      <div class="btn-row" style="margin-top:1rem;justify-content:center;">
+        <button class="primary" onclick="backToSetup()">トップに戻る</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL_WORDS = [
+  {kanji:"原因",yomi:"げんいん"},{kanji:"幹部",yomi:"かんぶ"},{kanji:"貿易",yomi:"ぼうえき"},{kanji:"往復",yomi:"おうふく"},{kanji:"基本",yomi:"きほん"},{kanji:"効果",yomi:"こうか"},{kanji:"印象",yomi:"いんしょう"},{kanji:"険しい",yomi:"けわしい"},{kanji:"状態",yomi:"じょうたい"},{kanji:"複雑",yomi:"ふくざつ"},
+  {kanji:"快く",yomi:"こころよく"},{kanji:"営む",yomi:"いとなむ"},{kanji:"耕す",yomi:"たがやす"},{kanji:"再び",yomi:"ふたたび"},{kanji:"断る",yomi:"ことわる"},{kanji:"導く",yomi:"みちびく"},{kanji:"確かめる",yomi:"たしかめる"},{kanji:"志す",yomi:"こころざす"},{kanji:"喜んで",yomi:"よろこんで"},{kanji:"迷う",yomi:"まよう"},
+  {kanji:"憲法",yomi:"けんぽう"},{kanji:"人権",yomi:"じんけん"},{kanji:"皇后",yomi:"こうごう"},{kanji:"植樹",yomi:"しょくじゅ"},{kanji:"操縦",yomi:"そうじゅう"},{kanji:"宣伝",yomi:"せんでん"},{kanji:"純真",yomi:"じゅんしん"},{kanji:"水蒸気",yomi:"すいじょうき"},{kanji:"熟練",yomi:"じゅくれん"},{kanji:"棒",yomi:"ぼう"},
+  {kanji:"困る",yomi:"こまる"},{kanji:"専用",yomi:"せんよう"},{kanji:"看護師",yomi:"かんごし"},{kanji:"改善",yomi:"かいぜん"},{kanji:"夕暮れ",yomi:"ゆうぐれ"},{kanji:"郵送",yomi:"ゆうそう"},{kanji:"参拝",yomi:"さんぱい"},{kanji:"段階",yomi:"だんかい"},{kanji:"孝行",yomi:"こうこう"},
+  {kanji:"刻む",yomi:"きざむ"},{kanji:"従う",yomi:"したがう"},{kanji:"縮まる",yomi:"ちぢまる"},{kanji:"除く",yomi:"のぞく"},{kanji:"垂れる",yomi:"たれる"},{kanji:"洗う",yomi:"あらう"},{kanji:"染める",yomi:"そめる"},{kanji:"難しい",yomi:"むずかしい"},{kanji:"奮う",yomi:"ふるう"},{kanji:"補う",yomi:"おぎなう"},
+  {kanji:"敬う",yomi:"うやまう"},{kanji:"訪ねる",yomi:"たずねる"},{kanji:"危ない",yomi:"あぶない"},{kanji:"疑う",yomi:"うたがう"},{kanji:"誤る",yomi:"あやまる"},{kanji:"裁く",yomi:"さばく"},{kanji:"暖かい",yomi:"あたたかい"},{kanji:"至る",yomi:"いたる"},{kanji:"幼い",yomi:"おさない"},{kanji:"痛む",yomi:"いたむ"},
+  {kanji:"良い",yomi:"よい"},{kanji:"下ろす",yomi:"おろす"},{kanji:"済む",yomi:"すむ"},{kanji:"住む",yomi:"すむ"},{kanji:"供える",yomi:"そなえる"},{kanji:"備える",yomi:"そなえる"},{kanji:"塩",yomi:"しお"},{kanji:"潮",yomi:"しお"},{kanji:"完結",yomi:"かんけつ"},{kanji:"簡潔",yomi:"かんけつ"},
+  {kanji:"検討",yomi:"けんとう"},{kanji:"見当",yomi:"けんとう"},{kanji:"実権",yomi:"じっけん"},{kanji:"実験",yomi:"じっけん"},{kanji:"創造",yomi:"そうぞう"},{kanji:"想像",yomi:"そうぞう"},{kanji:"必死",yomi:"ひっし"},{kanji:"必至",yomi:"ひっし"},
+  {kanji:"納める",yomi:"おさめる"},{kanji:"収める",yomi:"おさめる"},{kanji:"勤める",yomi:"つとめる"},{kanji:"務める",yomi:"つとめる"},{kanji:"国会",yomi:"こっかい"},{kanji:"内閣",yomi:"ないかく"},{kanji:"裁判所",yomi:"さいばんしょ"},
+  {kanji:"廊下",yomi:"ろうか"},{kanji:"見覚え",yomi:"みおぼえ"},{kanji:"描く",yomi:"えがく"},{kanji:"写す",yomi:"うつす"},{kanji:"並木",yomi:"なみき"},{kanji:"親しい",yomi:"したしい"},{kanji:"眺める",yomi:"ながめる"},{kanji:"新鮮",yomi:"しんせん"},{kanji:"鮮やか",yomi:"あざやか"},{kanji:"美術",yomi:"びじゅつ"},
+  {kanji:"慣れる",yomi:"なれる"},{kanji:"吸う",yomi:"すう"},{kanji:"吹奏楽",yomi:"すいそうがく"},{kanji:"薄い",yomi:"うすい"},{kanji:"軽薄",yomi:"けいはく"},{kanji:"輝く",yomi:"かがやく"},{kanji:"散歩",yomi:"さんぽ"},{kanji:"風景",yomi:"ふうけい"},
+  {kanji:"希薄",yomi:"きはく"},{kanji:"博士",yomi:"はかせ"},{kanji:"発揮",yomi:"はっき"},{kanji:"劇団",yomi:"げきだん"},{kanji:"俳優",yomi:"はいゆう"},
+  {kanji:"前髪",yomi:"まえがみ"},{kanji:"大胆",yomi:"だいたん"},{kanji:"映る",yomi:"うつる"},{kanji:"実際",yomi:"じっさい"},{kanji:"色彩",yomi:"しきさい"},{kanji:"活躍",yomi:"かつやく"},{kanji:"不思議",yomi:"ふしぎ"},{kanji:"不振",yomi:"ふしん"},{kanji:"位置",yomi:"いち"},{kanji:"介入",yomi:"かいにゅう"},
+  {kanji:"企画",yomi:"きかく"},{kanji:"照明",yomi:"しょうめい"},
+  {kanji:"服装",yomi:"ふくそう"},{kanji:"手袋",yomi:"てぶくろ"},{kanji:"氷山",yomi:"ひょうざん"},{kanji:"汚染",yomi:"おせん"},{kanji:"安泰",yomi:"あんたい"},{kanji:"苦悩",yomi:"くのう"},{kanji:"悩む",yomi:"なやむ"},{kanji:"懸命",yomi:"けんめい"},{kanji:"暗黒",yomi:"あんこく"},{kanji:"清潔",yomi:"せいけつ"},{kanji:"漁業",yomi:"ぎょぎょう"},
+  {kanji:"映画",yomi:"えいが"},{kanji:"劇場",yomi:"げきじょう"},{kanji:"座席",yomi:"ざせき"},{kanji:"当日券",yomi:"とうじつけん"},{kanji:"芸術",yomi:"げいじゅつ"},{kanji:"傑作",yomi:"けっさく"},{kanji:"速やか",yomi:"すみやか"},{kanji:"楽譜",yomi:"がくふ"},{kanji:"鉛筆",yomi:"えんぴつ"},{kanji:"自画像",yomi:"じがぞう"},
+  {kanji:"演技",yomi:"えんぎ"},{kanji:"稽古",yomi:"けいこ"},{kanji:"集う",yomi:"つどう"},{kanji:"童謡",yomi:"どうよう"},{kanji:"琴",yomi:"こと"},{kanji:"音色",yomi:"ねいろ"},{kanji:"借りる",yomi:"かりる"},{kanji:"働く",yomi:"はたらく"},{kanji:"傷口",yomi:"きずぐち"},{kanji:"税金",yomi:"ぜいきん"},{kanji:"種類",yomi:"しゅるい"},
+  {kanji:"和らぐ",yomi:"やわらぐ"},{kanji:"和む",yomi:"なごむ"},{kanji:"打撲",yomi:"だぼく"},{kanji:"拒む",yomi:"こばむ"},{kanji:"拒否",yomi:"きょひ"},{kanji:"一括",yomi:"いっかつ"},{kanji:"総括",yomi:"そうかつ"},{kanji:"維持",yomi:"いじ"},{kanji:"維新",yomi:"いしん"},{kanji:"緯度",yomi:"いど"},
+  {kanji:"経緯",yomi:"けいい"},{kanji:"技術",yomi:"ぎじゅつ"},{kanji:"担任",yomi:"たんにん"},{kanji:"経過",yomi:"けいか"},{kanji:"総会",yomi:"そうかい"},{kanji:"線路",yomi:"せんろ"},
+  {kanji:"野菜",yomi:"やさい"},{kanji:"茎",yomi:"くき"},{kanji:"普段",yomi:"ふだん"},{kanji:"器官",yomi:"きかん"},{kanji:"単純",yomi:"たんじゅん"},{kanji:"細胞",yomi:"さいぼう"},{kanji:"疑問",yomi:"ぎもん"},{kanji:"双葉",yomi:"ふたば"},{kanji:"双方",yomi:"そうほう"},{kanji:"伸縮",yomi:"しんしゅく"},
+  {kanji:"軸",yomi:"じく"},{kanji:"違和感",yomi:"いわかん"},{kanji:"特徴",yomi:"とくちょう"},{kanji:"吸収",yomi:"きゅうしゅう"},{kanji:"栄養",yomi:"えいよう"},{kanji:"糖分",yomi:"とうぶん"},{kanji:"役割",yomi:"やくわり"},{kanji:"知恵",yomi:"ちえ"},
+  {kanji:"咲く",yomi:"さく"},{kanji:"蓄積",yomi:"ちくせき"},{kanji:"破壊",yomi:"はかい"},{kanji:"壊れる",yomi:"こわれる"},{kanji:"逆",yomi:"ぎゃく"},{kanji:"抑制",yomi:"よくせい"},{kanji:"異なる",yomi:"ことなる"},{kanji:"観察",yomi:"かんさつ"},{kanji:"興味",yomi:"きょうみ"},{kanji:"魅力",yomi:"みりょく"},
+  {kanji:"指摘",yomi:"してき"},{kanji:"経験",yomi:"けいけん"},{kanji:"優勝",yomi:"ゆうしょう"},{kanji:"浮かぶ",yomi:"うかぶ"},{kanji:"影絵",yomi:"かげえ"},{kanji:"一瞬",yomi:"いっしゅん"},{kanji:"壊す",yomi:"こわす"},
+  {kanji:"簡単",yomi:"かんたん"},{kanji:"警告",yomi:"けいこく"},{kanji:"磁石",yomi:"じしゃく"},{kanji:"歌詞",yomi:"かし"},{kanji:"注射",yomi:"ちゅうしゃ"},{kanji:"骨折",yomi:"こっせつ"},{kanji:"深呼吸",yomi:"しんこきゅう"},{kanji:"胸",yomi:"むね"},{kanji:"絹",yomi:"きぬ"},{kanji:"激しい",yomi:"はげしい"},{kanji:"観衆",yomi:"かんしゅう"},{kanji:"展示",yomi:"てんじ"},
+  {kanji:"競争",yomi:"きょうそう"},{kanji:"健康",yomi:"けんこう"},{kanji:"材料",yomi:"ざいりょう"},{kanji:"群れ",yomi:"むれ"},{kanji:"祝辞",yomi:"しゅくじ"},{kanji:"合唱",yomi:"がっしょう"},{kanji:"約束",yomi:"やくそく"},
+  {kanji:"加える",yomi:"くわえる"},{kanji:"改める",yomi:"あらためる"},{kanji:"養う",yomi:"やしなう"},{kanji:"失う",yomi:"うしなう"},{kanji:"包む",yomi:"つつむ"},
+  {kanji:"案外",yomi:"あんがい"},{kanji:"日課",yomi:"にっか"},{kanji:"機会",yomi:"きかい"},{kanji:"縄",yomi:"なわ"},{kanji:"固有",yomi:"こゆう"},{kanji:"浴びる",yomi:"あびる"},{kanji:"帯びる",yomi:"おびる"}
+];
+
+const DEDUPED = (() => {
+  const seen = new Set();
+  return ALL_WORDS.filter(w => {
+    const k = w.kanji+'|'+w.yomi;
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+})();
+
+function loadMistakes() {
+  try {
+    const s = localStorage.getItem('kanji_mistakes');
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return { yomi: [], kaki: [] };
+}
+function saveMistakes() {
+  try { localStorage.setItem('kanji_mistakes', JSON.stringify(mistakes)); } catch(e) {}
+}
+
+let mistakes = loadMistakes();
+let mode = 'yomi';
+let questions = [];
+let qIndex = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let sessionWrong = { yomi: [], kaki: [] };
+let currentQ = null;
+let isReviewMode = false;
+
+document.getElementById('max-label').textContent = '（全' + DEDUPED.length + '語）';
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-tabs .tab').forEach((t, i) => {
+    t.classList.toggle('active', ['yomi','kaki','both'][i] === m);
+  });
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function addMistake(type, word) {
+  const list = mistakes[type];
+  if (!list.find(w => w.kanji === word.kanji && w.yomi === word.yomi)) {
+    list.push({...word});
+  }
+  saveMistakes();
+}
+
+function removeMistake(type, word) {
+  mistakes[type] = mistakes[type].filter(w => !(w.kanji === word.kanji && w.yomi === word.yomi));
+  saveMistakes();
+}
+
+function updateMistakeUI() {
+  const yc = mistakes.yomi.length;
+  const kc = mistakes.kaki.length;
+  document.getElementById('yomi-miss-count').textContent = yc + '語';
+  document.getElementById('kaki-miss-count').textContent = kc + '語';
+  document.getElementById('btn-review-yomi').disabled = yc === 0;
+  document.getElementById('btn-review-kaki').disabled = kc === 0;
+}
+
+function clearMistakes() {
+  if (!confirm('間違いノートをリセットしますか？')) return;
+  mistakes = { yomi: [], kaki: [] };
+  saveMistakes();
+  updateMistakeUI();
+}
+
+function buildQuestions(pool, forceType) {
+  return pool.map(w => {
+    let type;
+    if (forceType) type = forceType;
+    else if (mode === 'both') type = Math.random() < 0.5 ? 'yomi' : 'kaki';
+    else type = mode;
+    return { type, word: w };
+  });
+}
+
+function startRandom() {
+  const count = Math.min(parseInt(document.getElementById('q-count').value) || 20, DEDUPED.length);
+  const picked = shuffle(DEDUPED).slice(0, count);
+  questions = shuffle(buildQuestions(picked));
+  isReviewMode = false;
+  beginTest();
+}
+
+function startReview(type) {
+  const pool = [...mistakes[type]];
+  if (pool.length === 0) return;
+  questions = shuffle(buildQuestions(pool, type));
+  isReviewMode = true;
+  beginTest();
+}
+
+function beginTest() {
+  qIndex = 0; correctCount = 0; wrongCount = 0;
+  sessionWrong = { yomi: [], kaki: [] };
+  showScreen('test-screen');
+  showQuestion();
+}
+
+function showQuestion() {
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('question-card').style.display = 'block';
+  const q = questions[qIndex];
+  currentQ = q;
+  const pct = Math.round(qIndex / questions.length * 100);
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('subtitle').textContent = (qIndex+1) + ' / ' + questions.length + '問';
+  const badge = document.getElementById('q-type-badge');
+  if (q.type === 'yomi') {
+    document.getElementById('q-label').textContent = '読み方を入力（ひらがな）';
+    document.getElementById('q-main').textContent = q.word.kanji;
+    badge.textContent = '読み';
+    badge.className = 'badge badge-yomi';
+  } else {
+    document.getElementById('q-label').textContent = '漢字を入力';
+    document.getElementById('q-main').textContent = q.word.yomi;
+    badge.textContent = '書き';
+    badge.className = 'badge badge-kaki';
+  }
+  const inp = document.getElementById('answer-input');
+  inp.value = '';
+  inp.focus();
+}
+
+function normalize(s) {
+  return s.trim().replace(/\s/g,'').toLowerCase()
+    .replace(/[ァ-ン]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+
+function checkAnswer() {
+  const inp = document.getElementById('answer-input');
+  const userAns = normalize(inp.value);
+  if (!userAns) return;
+  const q = currentQ;
+  const correct = q.type === 'yomi' ? normalize(q.word.yomi) : normalize(q.word.kanji);
+  showResult(userAns === correct, q.type === 'yomi' ? q.word.yomi : q.word.kanji, q, false);
+}
+
+function skipQuestion() {
+  showResult(false, currentQ.type === 'yomi' ? currentQ.word.yomi : currentQ.word.kanji, currentQ, true);
+}
+
+function showResult(isCorrect, correctAns, q, skipped) {
+  if (isCorrect) {
+    correctCount++;
+    if (isReviewMode) removeMistake(q.type, q.word);
+  } else {
+    wrongCount++;
+    sessionWrong[q.type].push({...q.word});
+    addMistake(q.type, q.word);
+  }
+  document.getElementById('question-card').style.display = 'none';
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('result-badge-wrap').innerHTML = skipped
+    ? '<span class="result-badge incorrect-badge">スキップ</span>'
+    : (isCorrect ? '<span class="result-badge correct-badge">正解！</span>' : '<span class="result-badge incorrect-badge">不正解</span>');
+  document.getElementById('correct-answer').textContent = correctAns;
+}
+
+function nextQuestion() {
+  qIndex++;
+  if (qIndex >= questions.length) showFinish();
+  else showQuestion();
+}
+
+function showFinish() {
+  showScreen('finish-screen');
+  document.getElementById('score-correct').textContent = correctCount;
+  document.getElementById('score-wrong').textContent = wrongCount;
+  const total = correctCount + wrongCount;
+  document.getElementById('score-pct').textContent = total > 0 ? Math.round(correctCount/total*100)+'%' : '0%';
+  const yw = sessionWrong.yomi.length;
+  const kw = sessionWrong.kaki.length;
+  if (yw > 0 || kw > 0) {
+    const parts = [];
+    if (yw > 0) parts.push('読み ' + yw + '語');
+    if (kw > 0) parts.push('書き ' + kw + '語');
+    document.getElementById('added-msg').textContent = '間違いノートに追加：' + parts.join('、');
+  } else {
+    document.getElementById('added-msg').textContent = isReviewMode ? '全問正解！間違いノートから削除しました' : '';
+  }
+  const wrap = document.getElementById('wrong-list-wrap');
+  const allWrong = [
+    ...sessionWrong.yomi.map(w => ({...w, _t:'yomi'})),
+    ...sessionWrong.kaki.map(w => ({...w, _t:'kaki'}))
+  ];
+  if (allWrong.length > 0) {
+    wrap.innerHTML = '<div style="font-size:13px;color:#888;margin-bottom:6px;">今回の間違い</div>' +
+      allWrong.map(w => '<div class="wrong-item"><span class="badge ' + (w._t==='yomi'?'badge-yomi':'badge-kaki') + '" style="font-size:10px;padding:1px 7px;margin-right:6px;">' + (w._t==='yomi'?'読み':'書き') + '</span>' + w.kanji + ' ／ ' + w.yomi + '</div>').join('');
+  } else {
+    wrap.innerHTML = '';
+  }
+  updateMistakeUI();
+}
+
+function backToSetup() {
+  showScreen('setup-screen');
+  document.getElementById('subtitle').textContent = 'モードと問題数を選んでスタート';
+  updateMistakeUI();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+updateMistakeUI();
+</script>
+</body>
+</html>
